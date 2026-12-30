@@ -103,6 +103,10 @@ public struct ChatCompletionsCleaner: Cleaner, LLMClient {
                 // Skipping it is right for Quoth anyway: cleanup has about two seconds.
                 max_completion_tokens = maxTokens
                 reasoning_effort = "none"
+            } else if model.contains("gpt-oss") {
+                // OpenAI's open models (on Groq, or a local server) always think first, and that counts towards the limit.
+                max_tokens = maxTokens + 500
+                reasoning_effort = "low"
             } else {
                 max_tokens = maxTokens
             }

@@ -82,13 +82,18 @@ Any OpenAI-compatible service works for either job:
 
 | Service | Base URL | Speech model | Language model |
 | --- | --- | --- | --- |
-| Groq (very fast) | `https://api.groq.com/openai/v1` | `whisper-large-v3-turbo` | `llama-3.3-70b-versatile` |
+| Groq (very fast) | `https://api.groq.com/openai/v1` | `whisper-large-v3-turbo` | `openai/gpt-oss-120b` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-transcribe` | `gpt-6-luna` |
 | LM Studio / llama.cpp / vLLM (local) | `http://127.0.0.1:<port>/v1` | depends on the server | any loaded model |
 
 With a cloud API your audio and/or text is sent to that provider under their privacy terms. For heavy personal use it typically costs a few dollars a month.
 
-**Used an older name?** OpenAI switches off `gpt-4.1-mini` on 14 January 2027 and `gpt-4o-mini-transcribe` on 26 February 2027. Change them to the names in the table, in Quoth → **Models**. The new ones need a Quoth version after 0.4.1. When a provider no longer has your model, Quoth tells you after a dictation and in History.
+**Used an older name?** Change it to the one in the table, in Quoth → **Models**. The new names need a Quoth version after 0.4.1.
+
+- OpenAI switches off `gpt-4.1-mini` on 14 January 2027 and `gpt-4o-mini-transcribe` on 26 February 2027.
+- Groq switched off `llama-3.3-70b-versatile`, Quoth's old default, on 16 August 2026. Newer versions of Quoth replace that name for you.
+
+When a provider no longer has your model, Quoth tells you after a dictation and in History.
 
 **Another OpenAI model?** Quoth asks GPT-5 and later to answer without thinking first, because cleanup has about two seconds. The largest ones, such as `gpt-6.3-astra`, can't do that, so they don't work in Quoth. Neither does `gpt-live-transcribe`, which is for live audio only.
 

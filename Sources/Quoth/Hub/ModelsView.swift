@@ -237,7 +237,7 @@ struct ModelsView: View {
             TextField("Base URL", text: $state.settings.cloudBaseURL)
             SecureField("API key (stored in Keychain)", text: $apiKey)
                 .onChange(of: apiKey) { _, v in Keychain.setAPIKey(v) }
-            Text("Any OpenAI-compatible service. Groq: https://api.groq.com/openai/v1 with whisper-large-v3-turbo and llama-3.3-70b-versatile. OpenAI: https://api.openai.com/v1 with gpt-transcribe and gpt-6-luna. A local server (LM Studio, llama.cpp, vLLM) also works here.")
+            Text("Any OpenAI-compatible service. Groq: https://api.groq.com/openai/v1 with whisper-large-v3-turbo and openai/gpt-oss-120b. OpenAI: https://api.openai.com/v1 with gpt-transcribe and gpt-6-luna. A local server (LM Studio, llama.cpp, vLLM) also works here.")
                 .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
         }
     }

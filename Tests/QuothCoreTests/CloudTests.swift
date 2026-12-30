@@ -106,7 +106,24 @@ final class FakeCloud: URLProtocol, @unchecked Sendable {
         #expect(sent["max_tokens"] as? Int == 64 && sent["temperature"] as? Double == 0)
     }
 
+    @Test(arguments: ["openai/gpt-oss-120b", "gpt-oss-20b-mxfp4.gguf"])
+    func openGPTModelsThinkBrieflyAndGetRoomForIt(model: String) async throws {
+        _ = try await chat(model).complete([ChatMessage(role: "user", content: "hi")], json: true, maxTokens: 64, contextTokens: nil)
+        let sent = FakeCloud.json
+        #expect(Set(sent.keys) == ["model", "messages", "temperature", "max_tokens", "reasoning_effort", "stream", "response_format"])
+        #expect(sent["max_tokens"] as? Int == 564 && sent["reasoning_effort"] as? String == "low")
+    }
+
     // MARK: retired models
+
+    @Test func theOldDefaultIsReplacedButTypedNamesStay() throws {
+        func model(_ saved: String) throws -> String {
+            try JSONDecoder().decode(Settings.self, from: Data(#"{"cloudLLMModel":"\#(saved)"}"#.utf8)).cloudLLMModel
+        }
+        #expect(try model("llama-3.3-70b-versatile") == "openai/gpt-oss-120b")
+        #expect(Settings().cloudLLMModel == "openai/gpt-oss-120b")
+        for typed in ["gpt-4.1-mini", "gpt-6-luna", "meta-llama/llama-3.3-70b-instruct", ""] { #expect(try model(typed) == typed) }
+    }
 
     @Test func aRetiredModelIsNamedPlainly() async throws {
         for (status, reply) in [(404, gone), (400, #"{"error":{"message":"decommissioned","type":"invalid_request_error","code":"model_decommissioned"}}"#)] {
