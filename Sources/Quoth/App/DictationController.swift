@@ -597,7 +597,7 @@ final class DictationController {
         earshot.refresh()
     }
 
-    /// Short, because the pill is 220 points wide. History has the full sentence, with the model's name.
+    /// Short, because it's gone after 2.5 seconds. History has the full sentence, with the model's name.
     private static let modelNotFoundMessage = "Cloud model gone. See Models"
 
     /// The usual message, or where to look when the cloud service doesn't have the model (retrying won't help then).

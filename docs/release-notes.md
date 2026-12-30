@@ -16,10 +16,11 @@ You only do steps 3–4 once; updates open normally. You can check the download 
 
 ## What's new in 0.4.2
 
-You only need this version if you use Quoth with your own OpenAI or Groq key. If everything runs on your Mac, nothing changes.
+You need this version if you use Quoth with your own OpenAI or Groq key. For everyone else, it fixes messages that fell off the screen.
 
 - **Models that keep working:** OpenAI and Groq are switching off models that Quoth suggested. With an OpenAI key, open **Models** and enter `gpt-transcribe` for speech and `gpt-6-luna` for text. On Groq, Quoth replaces its old default for you.
 - **A clear message when a model is gone,** instead of an error code: Quoth tells you to pick another one in Models.
+- **Messages you can read to the end:** with the pill near the right edge of the screen, the end of longer messages fell off. Now every message stays on the screen, and afterwards the pill goes back to its own place.
 
 ## New in 0.4.1
 
