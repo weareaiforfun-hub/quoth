@@ -14,7 +14,14 @@ New to this? The **[step-by-step install guide](https://github.com/weareaiforfun
 
 You only do steps 3–4 once; updates open normally. You can check the download against the `.sha256` file: `shasum -a 256 Quoth-*.dmg`.
 
-## What's new in 0.4.1
+## What's new in 0.4.2
+
+You only need this version if you use Quoth with your own OpenAI or Groq key. If everything runs on your Mac, nothing changes.
+
+- **Models that keep working:** OpenAI and Groq are switching off models that Quoth suggested. With an OpenAI key, open **Models** and enter `gpt-transcribe` for speech and `gpt-6-luna` for text. On Groq, Quoth replaces its old default for you.
+- **A clear message when a model is gone,** instead of an error code: Quoth tells you to pick another one in Models.
+
+## New in 0.4.1
 
 - **Email the Developer:** in the menu bar menu and Settings → Help. It starts an email with technical details already added (never what you dictated); you read it and press Send. If you use Gmail or another email website, choose **Copy Address and Details**.
 

@@ -88,10 +88,10 @@ Any OpenAI-compatible service works for either job:
 
 With a cloud API your audio and/or text is sent to that provider under their privacy terms. For heavy personal use it typically costs a few dollars a month.
 
-**Used an older name?** Change it to the one in the table, in Quoth → **Models**. The new names need a Quoth version after 0.4.1.
+**Used an older name?** Change it to the one in the table, in Quoth → **Models**. The new names need Quoth 0.4.2 or later.
 
 - OpenAI switches off `gpt-4.1-mini` on 14 January 2027 and `gpt-4o-mini-transcribe` on 26 February 2027.
-- Groq switched off `llama-3.3-70b-versatile`, Quoth's old default, on 16 August 2026. Newer versions of Quoth replace that name for you.
+- Groq switched off `llama-3.3-70b-versatile`, Quoth's old default, on 16 August 2026. Quoth 0.4.2 and later replace that name for you.
 
 When a provider no longer has your model, Quoth tells you after a dictation and in History.
 
