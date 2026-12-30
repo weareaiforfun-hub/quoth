@@ -272,7 +272,7 @@ final class DictationController {
                                                               prompt: nil)
             instruction = TranscriptFilter.clean(r.text)
         } catch {
-            showMessage("Command Mode: transcription failed", isError: true); return
+            showFailure(error, "Command Mode: transcription failed"); return
         }
         guard !instruction.isEmpty else { showMessage("Didn't catch that", isError: false); return }
         var selection = captured.selectedText
@@ -293,7 +293,7 @@ final class DictationController {
                 }
                 result = r
             } catch {
-                showMessage("Command Mode servers are busy", isError: true); return
+                showFailure(error, "Command Mode servers are busy"); return
             }
         }
         await perform(result, instruction: instruction, hasSelection: hasSelection, captured: captured)
@@ -368,7 +368,7 @@ final class DictationController {
             lastTransform = (input, result, name)
             setPhase(.idle)
         } catch {
-            showMessage("\(name) failed", isError: true)
+            showFailure(error, "\(name) failed")
         }
     }
 
@@ -485,15 +485,16 @@ final class DictationController {
             state.lastLatency = "ASR \(o.asrMs) ms · LLM \(o.llmMs) ms · paste \(pasteMs) ms · total \(total) ms"
             log.info("dictation \(record.words) words: \(self.state.lastLatency, privacy: .public)\(o.usedFallback ? " (fallback: \(o.fallbackReason ?? ""))" : "", privacy: .public)")
             save(record)
+            if o.modelNotFound { showMessage(Self.modelNotFoundMessage, isError: true) }
         } catch {
             record.status = .failed
             record.error = error.localizedDescription
             save(record)
             log.error("dictation failed: \(error.localizedDescription, privacy: .public)")
             let s = state.settings
-            showMessage(s.speechProvider == .local && state.whisperStatus != "Ready"
+            showFailure(error, s.speechProvider == .local && state.whisperStatus != "Ready"
                         ? "Speech model not ready (\(state.whisperStatus)). Retry in History"
-                        : "Transcription failed. Retry in History", isError: true)
+                        : "Transcription failed. Retry in History")
         }
     }
 
@@ -594,6 +595,15 @@ final class DictationController {
     private func setPhase(_ p: Phase) {
         state.phase = p
         earshot.refresh()
+    }
+
+    /// Short, because the pill is 220 points wide. History has the full sentence, with the model's name.
+    private static let modelNotFoundMessage = "Cloud model gone. See Models"
+
+    /// The usual message, or where to look when the cloud service doesn't have the model (retrying won't help then).
+    private func showFailure(_ error: Error, _ usual: String) {
+        if case QuothError.modelNotFound = error { showMessage(Self.modelNotFoundMessage, isError: true) }
+        else { showMessage(usual, isError: true) }
     }
 
     func showMessage(_ text: String, isError: Bool, keepPhase: Bool = false) {

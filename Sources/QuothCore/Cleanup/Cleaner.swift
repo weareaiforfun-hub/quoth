@@ -88,9 +88,29 @@ public struct ChatCompletionsCleaner: Cleaner, LLMClient {
         let model: String
         let messages: [ChatMessage]
         let temperature = 0.0
-        let max_tokens: Int
+        var max_tokens: Int?
+        var max_completion_tokens: Int?
+        var reasoning_effort: String?
         let stream = false
         let response_format: Format?
+
+        init(model: String, messages: [ChatMessage], maxTokens: Int, json: Bool) {
+            self.model = model
+            self.messages = messages
+            response_format = json ? .init() : nil
+            if Self.isGPT5OrLater(model) {
+                // These refuse `max_tokens`, and refuse `temperature` unless they skip the thinking before the answer.
+                // Skipping it is right for Quoth anyway: cleanup has about two seconds.
+                max_completion_tokens = maxTokens
+                reasoning_effort = "none"
+            } else {
+                max_tokens = maxTokens
+            }
+        }
+
+        private static func isGPT5OrLater(_ model: String) -> Bool {
+            model.hasPrefix("gpt-") && (Int(model.dropFirst(4).prefix(while: \.isNumber)) ?? 0) >= 5
+        }
     }
 
     struct Response: Decodable {
@@ -102,7 +122,7 @@ public struct ChatCompletionsCleaner: Cleaner, LLMClient {
     }
 
     public func complete(_ messages: [ChatMessage], json: Bool, maxTokens: Int, contextTokens: Int?) async throws -> String {
-        let body = Request(model: model, messages: messages, max_tokens: maxTokens, response_format: json ? .init() : nil)
+        let body = Request(model: model, messages: messages, maxTokens: maxTokens, json: json)
         var req = URLRequest(url: baseURL.appendingPathComponent("chat/completions"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -110,7 +130,7 @@ public struct ChatCompletionsCleaner: Cleaner, LLMClient {
         req.httpBody = try JSONEncoder().encode(body)
         req.timeoutInterval = 300
         let (data, resp) = try await session.data(for: req)
-        try checkHTTP(data, resp)
+        try checkHTTP(data, resp, model: model)
         guard let r = try? JSONDecoder().decode(Response.self, from: data),
               let content = r.choices.first?.message.content else {
             throw QuothError.badResponse(String(decoding: data, as: UTF8.self))

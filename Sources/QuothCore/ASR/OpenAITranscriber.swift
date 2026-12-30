@@ -18,9 +18,15 @@ public struct OpenAITranscriber: Transcriber {
         var form = Multipart()
         form.file("file", filename: "audio.wav", mime: "audio/wav", data: wav)
         form.field("model", model)
-        form.field("response_format", "verbose_json")
-        form.field("temperature", "0")
-        if let language { form.field("language", language) }
+        if model.hasPrefix("gpt-") {
+            // OpenAI's own speech models only answer in plain `json`, and refuse `verbose_json`.
+            form.field("response_format", "json")
+        } else {
+            form.field("response_format", "verbose_json")
+            form.field("temperature", "0")
+        }
+        // gpt-transcribe takes a list of languages, and no `language` next to it.
+        if let language { form.field(model.hasPrefix("gpt-transcribe") ? "languages[]" : "language", language) }
         if let prompt, !prompt.isEmpty { form.field("prompt", prompt) }
 
         var req = URLRequest(url: baseURL.appendingPathComponent("audio/transcriptions"))
@@ -29,10 +35,11 @@ public struct OpenAITranscriber: Transcriber {
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         req.timeoutInterval = 60
         let (data, resp) = try await session.upload(for: req, from: form.finish())
-        try checkHTTP(data, resp)
+        try checkHTTP(data, resp, model: model)
         guard let json = try? JSONDecoder().decode(TranscriptJSON.self, from: data) else {
             throw QuothError.badResponse(String(decoding: data, as: UTF8.self))
         }
-        return TranscriptionResult(text: json.text.trimmingCharacters(in: .whitespacesAndNewlines), language: json.language)
+        return TranscriptionResult(text: json.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   language: json.language ?? json.languages?.first?.code)
     }
 }

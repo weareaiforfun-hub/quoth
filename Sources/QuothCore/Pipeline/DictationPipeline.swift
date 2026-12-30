@@ -11,6 +11,8 @@ public struct DictationOutcome: Sendable, Equatable {
     /// True when cleanup was skipped, failed, timed out or was rejected.
     public var usedFallback: Bool
     public var fallbackReason: String?
+    /// The cloud service doesn't have the cleanup model, so every dictation stays uncleaned until the user picks another.
+    public var modelNotFound = false
     /// Dictionary entries and snippets that fired (for usage ranking).
     public var firedEntries: [UUID] = []
     public var firedSnippets: [UUID] = []
@@ -177,6 +179,7 @@ public struct DictationPipeline: Sendable {
             outcome.llmMs = ms(since: t1)
             outcome.usedFallback = true
             outcome.fallbackReason = error.localizedDescription
+            if case QuothError.modelNotFound = error { outcome.modelNotFound = true }
             return fallback
         }
     }
