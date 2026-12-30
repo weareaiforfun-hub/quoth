@@ -1,4 +1,5 @@
 import AppKit
+import QuothCore
 import SwiftUI
 
 /// The floating pill. A non-activating panel so it never steals focus from the target field.
@@ -11,7 +12,7 @@ final class EarshotController {
     var onOpenHub: (() -> Void)?
     private var hiddenUntil: Date?
 
-    private static let size = NSSize(width: 220, height: 44)
+    private static let size = EarshotPlacement.size
     private static let offsetKey = "earshotOffset"
 
     init(state: AppState) {
@@ -32,6 +33,9 @@ final class EarshotController {
                                cancel: { [weak self] in self?.onCancel?() },
                                menu: { [weak self] in self?.showMenu() })
         let host = NSHostingView(rootView: view)
+        // position() sizes the window. Left to itself, SwiftUI widens it for a longer message, but only to the right
+        // (off the screen when the pill is near that edge), and never makes it smaller again.
+        host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: Self.size)
         panel.contentView = host
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
@@ -50,7 +54,11 @@ final class EarshotController {
         let active = state.phase != .idle
         let hidden = hiddenUntil.map { $0 > Date() } ?? false
         if active || (state.settings.earshotAlwaysVisible && !hidden) {
-            if active { position() }
+            if active {
+                position()
+            } else if panel.frame.size != Self.size {
+                position(on: panel.screen)   // a longer message is over: back to the pill's own size
+            }
             if !panel.isVisible { position(); panel.orderFrontRegardless() }
         } else {
             panel.orderOut(nil)
@@ -58,27 +66,31 @@ final class EarshotController {
     }
 
     private var isPositioning = false
+    /// How far the window of a longer message starts from the pill's own place.
+    private var shift = CGVector.zero
 
-    private func position() {
+    /// Puts the window at the pill's place, with room for a message: on this screen, or else the one the mouse is on.
+    private func position(on current: NSScreen? = nil) {
         let mouse = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
+        guard let screen = current ?? NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
         let vf = screen.visibleFrame   // keeps clear of the menu bar and Dock
-        let saved = UserDefaults.standard.array(forKey: Self.offsetKey) as? [Double]
-        let fx = saved?[0] ?? 0.5
-        let dy = saved?[1] ?? 12
-        let x = vf.minX + (vf.width - Self.size.width) * fx
-        let y = vf.minY + min(max(dy, 0), vf.height - Self.size.height)
+        let pill = EarshotPlacement.pill(at: UserDefaults.standard.array(forKey: Self.offsetKey) as? [Double], in: vf)
+        var frame = pill
+        if case .message(let text, let isError) = state.phase {
+            let room = vf.insetBy(dx: EarshotPlacement.margin.width, dy: EarshotPlacement.margin.height).size
+            let message = NSHostingController(rootView: MessagePill(text: text, isError: isError)).sizeThatFits(in: room)
+            frame = EarshotPlacement.window(for: message, around: pill, in: vf)
+        }
+        shift = CGVector(dx: frame.minX - pill.minX, dy: frame.minY - pill.minY)
         isPositioning = true
-        panel.setFrameOrigin(NSPoint(x: x.rounded(), y: y.rounded()))
+        panel.setFrame(frame, display: true)
         isPositioning = false
     }
 
     private func rememberPosition() {
         guard !isPositioning, let screen = panel.screen else { return }
-        let vf = screen.visibleFrame
-        let fx = max(0, min(1, (panel.frame.minX - vf.minX) / max(1, vf.width - Self.size.width)))
-        let dy = panel.frame.minY - vf.minY
-        UserDefaults.standard.set([fx, dy], forKey: Self.offsetKey)
+        let origin = NSPoint(x: panel.frame.minX - shift.dx, y: panel.frame.minY - shift.dy)
+        UserDefaults.standard.set(EarshotPlacement.saved(origin, in: screen.visibleFrame), forKey: Self.offsetKey)
     }
 
     private func showMenu() {
@@ -152,14 +164,7 @@ struct EarshotView: View {
             .background(Capsule().fill(.black.opacity(0.85)))
 
         case .message(let text, let isError):
-            Text(text)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .background(Capsule().fill(isError ? Color(red: 0.75, green: 0.2, blue: 0.2) : .black.opacity(0.85)))
-                .fixedSize()
+            MessagePill(text: text, isError: isError)
         }
     }
 
@@ -172,6 +177,21 @@ struct EarshotView: View {
                 .background(Circle().fill(.white.opacity(0.15)))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// A message on one line, or more when it's wider than the screen. position() measures it to size the window.
+struct MessagePill: View {
+    let text: String
+    let isError: Bool
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(minHeight: 32)
+            .background(Capsule().fill(isError ? Color(red: 0.75, green: 0.2, blue: 0.2) : .black.opacity(0.85)))
     }
 }
 
