@@ -80,7 +80,7 @@ public struct Settings: Codable, Equatable, Sendable {
 
     public var cloudBaseURL: String = "https://api.groq.com/openai/v1"
     public var cloudASRModel: String = "whisper-large-v3-turbo"
-    public var cloudLLMModel: String = "llama-3.3-70b-versatile"
+    public var cloudLLMModel: String = "openai/gpt-oss-120b"
 
     /// Spoken languages (ISO 639-1). Empty = auto-detect any language; one = pinned;
     /// several = auto-detect restricted to this set.
@@ -163,6 +163,8 @@ public struct Settings: Codable, Equatable, Sendable {
         cloudBaseURL = try c.decodeIfPresent(String.self, forKey: .cloudBaseURL) ?? d.cloudBaseURL
         cloudASRModel = try c.decodeIfPresent(String.self, forKey: .cloudASRModel) ?? d.cloudASRModel
         cloudLLMModel = try c.decodeIfPresent(String.self, forKey: .cloudLLMModel) ?? d.cloudLLMModel
+        // The default up to 0.4.1, so it is in every settings file. Groq switched it off on 16 August 2026.
+        if cloudLLMModel == "llama-3.3-70b-versatile" { cloudLLMModel = d.cloudLLMModel }
         languages = try c.decodeIfPresent([String].self, forKey: .languages)
             ?? (try legacy.decodeIfPresent(String.self, forKey: .language)).map { [$0] } ?? []
         languageVariant = try c.decodeIfPresent(LanguageVariant.self, forKey: .languageVariant) ?? d.languageVariant

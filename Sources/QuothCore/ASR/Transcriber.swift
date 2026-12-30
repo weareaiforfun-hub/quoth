@@ -25,6 +25,8 @@ public protocol Transcriber: Sendable {
 
 public enum QuothError: LocalizedError, Sendable {
     case http(Int, String)
+    /// The cloud service doesn't have this model: usually retired, sometimes a typo.
+    case modelNotFound(String)
     case badResponse(String)
     case timeout
     case notConfigured(String)
@@ -32,6 +34,7 @@ public enum QuothError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .http(let code, let body): "HTTP \(code): \(body.prefix(200))"
+        case .modelNotFound(let model): "Your cloud service can't find “\(model)”. It may have been retired. Pick another model in Quoth → Models."
         case .badResponse(let s): "Unexpected response: \(s.prefix(200))"
         case .timeout: "Timed out"
         case .notConfigured(let s): s
@@ -66,11 +69,22 @@ extension Data {
     mutating func append(_ s: String) { append(Data(s.utf8)) }
 }
 
-func checkHTTP(_ data: Data, _ response: URLResponse) throws {
+/// - Parameter model: the cloud model that was asked for, to say so plainly when the service doesn't have it.
+func checkHTTP(_ data: Data, _ response: URLResponse, model: String? = nil) throws {
     guard let http = response as? HTTPURLResponse else { throw QuothError.badResponse("no HTTP response") }
     guard (200..<300).contains(http.statusCode) else {
+        // OpenAI uses the same code with 403 when your project may not use a model. Its own text explains that better.
+        if let model, http.statusCode != 403, saysModelNotFound(data) { throw QuothError.modelNotFound(model) }
         throw QuothError.http(http.statusCode, String(decoding: data, as: UTF8.self))
     }
+}
+
+/// OpenAI and Groq answer `{"error": {"code": "model_not_found"}}` for a model they switched off or never had;
+/// Groq also uses `model_decommissioned`.
+private func saysModelNotFound(_ body: Data) -> Bool {
+    struct Reply: Decodable { struct Failure: Decodable { let code: String? }; let error: Failure }
+    let code = (try? JSONDecoder().decode(Reply.self, from: body))?.error.code
+    return code == "model_not_found" || code == "model_decommissioned"
 }
 
 public enum Languages {
@@ -98,6 +112,9 @@ public enum Languages {
 }
 
 struct TranscriptJSON: Decodable {
+    struct Detected: Decodable { let code: String }
     let text: String
     let language: String?
+    /// gpt-transcribe lists the languages it heard instead: `"languages": [{"code": "fr"}]`.
+    let languages: [Detected]?
 }
